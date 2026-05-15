@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>アクセサリー事業管理</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif;font-size:15px;line-height:1.6;color:#1a1a1a;background:#f5f3ee;-webkit-font-smoothing:antialiased}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+input,select,textarea{font-family:inherit;font-size:inherit}
+ul{list-style:none}
+:root{
+  --bg:#f5f3ee;--surface:#fff;--surface-alt:#faf8f3;
+  --text:#1a1a1a;--text-sub:#6e6e6e;--text-muted:#9a9a9a;
+  --border:#e6e2da;--border-strong:#c8c2b3;
+  --accent-dark:#1e3a32;--accent-dark-light:#2d5040;
+  --accent-gold:#a87c4a;--accent-gold-light:#c69968;
+  --positive:#1e3a32;--negative:#8b3a2c;--warning:#b87333;
+  --shadow-sm:0 1px 2px rgba(20,20,20,.04);
+  --shadow-md:0 2px 12px rgba(20,20,20,.05);
+  --shadow-lg:0 8px 28px rgba(20,20,20,.10);
+  --radius-sm:6px;--radius-md:10px;--radius-lg:16px;
+  --serif:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","MS PMincho",serif;
+}
+#app{display:flex;flex-direction:column;min-height:100vh;max-width:640px;margin:0 auto;background:var(--bg);position:relative}
+.app-header{padding:22px 20px 18px;background:linear-gradient(180deg,#fffefb 0%,#f5f3ee 100%);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:10;backdrop-filter:blur(8px)}
+.app-title{font-family:var(--serif);font-size:19px;font-weight:600;letter-spacing:.04em;color:var(--text)}
+.app-subtitle{margin-top:2px;font-size:11px;letter-spacing:.2em;color:var(--accent-gold);font-weight:500}
+.app-subtitle::before,.app-subtitle::after{content:"—";margin:0 6px;color:var(--border-strong)}
+.app-main{flex:1;padding:16px 20px 100px;overflow-y:auto}
+.page{display:none}
+.page.active{display:block}
+.app-nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:640px;display:grid;grid-template-columns:repeat(5,1fr);background:rgba(255,255,255,.95);backdrop-filter:blur(12px);border-top:1px solid var(--border);padding:8px 4px;padding-bottom:max(8px,env(safe-area-inset-bottom));z-index:20}
+.nav-btn{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;color:var(--text-muted);transition:color .2s}
+.nav-btn.active{color:var(--accent-dark)}
+.nav-icon{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--serif);font-size:14px;font-weight:600;background:transparent;border:1.5px solid currentColor;transition:all .2s}
+.nav-btn.active .nav-icon{background:var(--accent-dark);color:#fff;border-color:var(--accent-dark)}
+.nav-label{font-size:10px;letter-spacing:.05em}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md);padding:16px;box-shadow:var(--shadow-sm)}
+.card+.card{margin-top:12px}
+.card-title{font-family:var(--serif);font-size:15px;font-weight:600;color:var(--text);margin-bottom:12px;letter-spacing:.04em;display:flex;align-items:center;gap:8px}
+.card-title::before{content:"";display:inline-block;width:3px;height:14px;background:var(--accent-gold);border-radius:2px}
+.card-subtitle{font-size:11px;letter-spacing:.15em;color:var(--text-sub);margin-bottom:4px}
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat-item{background:var(--surface-alt);border-radius:var(--radius-sm);padding:12px;border:1px solid var(--border)}
+.stat-label{font-size:11px;color:var(--text-sub);letter-spacing:.05em;margin-bottom:4px}
+.stat-value{font-family:var(--serif);font-size:18px;font-weight:600;color:var(--text);word-break:keep-all}
+.stat-value.positive{color:var(--positive)}
+.stat-value.negative{color:var(--negative)}
+.stat-value.muted{color:var(--text-muted)}
+.stat-suffix{font-size:12px;color:var(--text-sub);margin-left:2px;font-family:-apple-system,sans-serif;font-weight:400}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:12px 16px;font-size:14px;font-weight:600;border-radius:var(--radius-sm);letter-spacing:.04em;transition:all .15s;white-space:nowrap}
+.btn:active{transform:translateY(1px)}
+.btn-primary{background:var(--accent-dark);color:#fff}
+.btn-primary:hover{background:var(--accent-dark-light)}
+.btn-secondary{background:var(--surface);color:var(--text);border:1px solid var(--border-strong)}
+.btn-secondary:hover{background:var(--surface-alt)}
+.btn-ghost{color:var(--accent-dark);padding:8px 12px}
+.btn-danger{background:transparent;color:var(--negative);border:1px solid var(--negative)}
+.btn-gold{background:var(--accent-gold);color:#fff}
+.btn-gold:hover{background:var(--accent-gold-light)}
+.btn-block{width:100%}
+.btn-sm{padding:8px 12px;font-size:13px}
+.form-group{margin-bottom:14px}
+.form-label{display:block;font-size:12px;color:var(--text-sub);margin-bottom:6px;letter-spacing:.05em}
+.form-control{width:100%;padding:11px 12px;font-size:15px;background:var(--surface);border:1px solid var(--border-strong);border-radius:var(--radius-sm);color:var(--text);transition:border-color .15s;-webkit-appearance:none}
+.form-control:focus{outline:none;border-color:var(--accent-dark)}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.form-hint{font-size:11px;color:var(--text-muted);margin-top:4px}
+.checkbox-label{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text-sub);cursor:pointer}
+.checkbox-label input{width:18px;height:18px}
+.item-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md);padding:14px;margin-bottom:10px;position:relative;transition:box-shadow .15s}
+.item-card.long-term{border-color:var(--warning);background:linear-gradient(135deg,#fff 60%,#fff8ee 100%)}
+.item-card.sold{background:var(--surface-alt)}
+.item-card.aggregate::before{content:"集計";position:absolute;top:10px;right:10px;font-size:10px;padding:2px 8px;background:var(--accent-gold);color:#fff;border-radius:10px;letter-spacing:.1em}
+.item-name{font-family:var(--serif);font-size:15px;font-weight:600;margin-bottom:6px;padding-right:50px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.item-meta{display:flex;gap:12px;font-size:12px;color:var(--text-sub);margin-bottom:6px;flex-wrap:wrap}
+.item-meta strong{color:var(--text);font-weight:600}
+.item-status{display:inline-block;font-size:10px;padding:2px 8px;border-radius:10px;letter-spacing:.1em}
+.status-in-stock{background:#ecefe8;color:var(--accent-dark)}
+.status-sold{background:#f0eadf;color:var(--accent-gold)}
+.status-long-term{background:#fbe9d4;color:var(--warning)}
+.status-long-term-purchased{background:#ebd9c0;color:#6b4222}
+.item-actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.filter-tabs{display:flex;gap:6px;margin-bottom:12px;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch}
+.filter-tab{padding:6px 14px;font-size:12px;border-radius:20px;border:1px solid var(--border-strong);color:var(--text-sub);white-space:nowrap;letter-spacing:.05em;background:var(--surface)}
+.filter-tab.active{background:var(--accent-dark);color:#fff;border-color:var(--accent-dark)}
+.settlement-doc{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md);padding:18px;box-shadow:var(--shadow-md)}
+.settlement-header{text-align:center;border-bottom:1.5px solid var(--accent-dark);padding-bottom:12px;margin-bottom:14px}
+.settlement-title{font-family:var(--serif);font-size:17px;font-weight:600;letter-spacing:.1em}
+.settlement-meta{font-size:11px;color:var(--text-sub);letter-spacing:.1em;margin-top:4px}
+.settlement-row{display:flex;justify-content:space-between;align-items:baseline;padding:8px 0;border-bottom:1px dashed var(--border);gap:12px}
+.settlement-row.total{border-bottom:1.5px solid var(--text);border-top:1px solid var(--text);margin-top:8px;padding:12px 0}
+.settlement-label{font-size:13px;color:var(--text-sub);flex:1}
+.settlement-value{font-family:var(--serif);font-weight:600;font-size:15px;text-align:right;white-space:nowrap}
+.settlement-value.large{font-size:18px}
+.settlement-section{margin-bottom:18px}
+.settlement-section-title{font-family:var(--serif);font-size:13px;font-weight:600;color:var(--accent-dark);margin-bottom:6px;padding-bottom:4px;border-bottom:1px solid var(--border-strong);letter-spacing:.08em}
+.settlement-note{font-size:11px;color:var(--text-muted);margin-top:6px;padding:6px 10px;background:var(--surface-alt);border-radius:var(--radius-sm);border-left:2px solid var(--accent-gold)}
+.modal-backdrop{position:fixed;inset:0;background:rgba(20,20,20,.4);backdrop-filter:blur(2px);z-index:100;display:flex;align-items:flex-end;justify-content:center}
+.modal{background:var(--surface);border-radius:var(--radius-lg) var(--radius-lg) 0 0;width:100%;max-width:640px;max-height:90vh;overflow-y:auto;animation:slide-up .25s ease;padding:20px;padding-bottom:max(20px,env(safe-area-inset-bottom))}
+@keyframes slide-up{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.modal-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--border)}
+.modal-title{font-family:var(--serif);font-size:16px;font-weight:600;letter-spacing:.05em}
+.modal-close{width:28px;height:28px;border-radius:50%;background:var(--surface-alt);font-size:18px;color:var(--text-sub);display:flex;align-items:center;justify-content:center}
+.modal-actions{display:flex;gap:10px;margin-top:16px}
+.modal-actions .btn{flex:1}
+.toast{position:fixed;bottom:100px;left:50%;transform:translateX(-50%);background:var(--accent-dark);color:#fff;padding:10px 18px;border-radius:24px;font-size:13px;box-shadow:var(--shadow-lg);z-index:200;animation:toast-in .2s ease}
+@keyframes toast-in{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}
+.empty{text-align:center;padding:30px 20px;color:var(--text-muted);font-size:13px}
+.alert{padding:12px 14px;border-radius:var(--radius-sm);margin-bottom:12px;font-size:13px;display:flex;gap:8px;align-items:flex-start}
+.alert-warning{background:#fdf4e7;border:1px solid var(--warning);color:#6e4719}
+.alert-info{background:#ecefe8;border:1px solid var(--accent-dark);color:var(--accent-dark)}
+.month-picker{display:flex;align-items:center;justify-content:space-between;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md);padding:8px 12px;margin-bottom:12px;box-shadow:var(--shadow-sm);gap:10px}
+.month-picker-center{flex:1;text-align:center}
+.month-picker-label{font-family:var(--serif);font-size:15px;font-weight:600;letter-spacing:.05em;text-align:center}
+.month-picker-input{border:none;background:transparent;font-size:11px;color:var(--text-muted);text-align:center;width:100%;margin-top:2px}
+.month-nav{width:32px;height:32px;border-radius:50%;background:var(--surface-alt);color:var(--accent-dark);font-size:18px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.fab{position:fixed;bottom:92px;right:calc(50% - 320px + 16px);width:56px;height:56px;border-radius:50%;background:var(--accent-dark);color:#fff;font-size:26px;display:flex;align-items:center;justify-content:center;box-shadow:var(--shadow-lg);z-index:15;font-weight:300}
+@media (max-width:680px){.fab{right:20px}}
+.fab.hidden{display:none}
+.divider{height:1px;background:var(--border);margin:16px 0}
+.text-right{text-align:right}.text-center{text-align:center}
+.text-positive{color:var(--positive)}.text-negative{color:var(--negative)}
+.text-muted{color:var(--text-muted)}.text-warning{color:var(--warning)}
+.fw-bold{font-weight:600}.fs-12{font-size:12px}.fs-13{font-size:13px}.fs-14{font-size:14px}
+.mb-4{margin-bottom:4px}.mb-8{margin-bottom:8px}.mb-12{margin-bottom:12px}.mb-16{margin-bottom:16px}
+.mt-4{margin-top:4px}.mt-8{margin-top:8px}.mt-12{margin-top:12px}
+.hidden{display:none!important}
+.quick-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.print-only{display:none}
+@media print{
+  body{background:#fff}
+  .app-header,.app-nav,.fab,.modal-backdrop,.filter-tabs,.month-picker,.btn,.alert{display:none!important}
+  .app-main{padding:0}
+  #app{max-width:none;box-shadow:none}
+  .settlement-doc{box-shadow:none;border:none;padding:0}
+  .print-only{display:block;text-align:center;margin-bottom:14px;font-family:var(--serif)}
+  .page{display:block!important}
+  .page:not(#page-settlement){display:none!important}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="app-header">
+    <h1 class="app-title">アクセサリー事業管理</h1>
+    <p class="app-subtitle">尾崎×的場</p>
+  </header>
+  <main class="app-main">
+    <section id="page-dashboard" class="page active"></section>
+    <section id="page-items" class="page"></section>
+    <section id="page-expenses" class="page"></section>
+    <section id="page-settlement" class="page"></section>
+    <section id="page-settings" class="page"></section>
+  </main>
+  <nav class="app-nav">
+    <button class="nav-btn active" data-page="dashboard"><span class="nav-icon">概</span><span class="nav-label">概況</span></button>
+    <button class="nav-btn" data-page="items"><span class="nav-icon">品</span><span class="nav-label">商品</span></button>
+    <button class="nav-btn" data-page="expenses"><span class="nav-icon">費</span><span class="nav-label">経費</span></button>
+    <button class="nav-btn" data-page="settlement"><span class="nav-icon">算</span><span class="nav-label">精算</span></button>
+    <button class="nav-btn" data-page="settings"><span class="nav-icon">設</span><span class="nav-label">設定</span></button>
+  </nav>
+  <button id="fab" class="fab hidden">＋</button>
+  <div id="modal-root"></div>
+  <div id="toast-root"></div>
+</div>
+
+<script>
+const STORAGE_KEY='accessory-biz-data-v1';
+
+function uuid(){return'id-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,9)}
+function formatYen(v){if(v===null||v===undefined||isNaN(v))return'—';const n=Math.round(v);const s=n<0?'-':'';return s+'¥'+Math.abs(n).toLocaleString('ja-JP')}
+function fmtDate(s){if(!s)return'—';const[y,m,d]=s.split('-');return`${y}年${parseInt(m)}月${parseInt(d)}日`}
+function fmtDateShort(s){if(!s)return'—';const[y,m,d]=s.split('-');return`${parseInt(m)}/${parseInt(d)}`}
+function fmtYearMonth(s){if(!s)return'';const[y,m]=s.split('-');return`${y}年${parseInt(m)}月`}
+function todayStr(){return new Date().toISOString().slice(0,10)}
+function thisMonthStr(){return new Date().toISOString().slice(0,7)}
+function addMonthsToDate(dateStr,months){const d=new Date(dateStr);d.setMonth(d.getMonth()+months);return d}
+function shiftYearMonth(ym,delta){const[y,m]=ym.split('-').map(Number);const d=new Date(y,m-1+delta,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
+function escapeHtml(s){if(s==null)return'';return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function escapeAttr(s){if(s==null)return'';return String(s).replace(/"/g,'&quot;')}
+
+let state={items:[],expenses:[],currentMonth:'2026-01',itemFilter:'all',expenseFilter:'all',meta:{version:1,createdAt:null,lastUpdated:null}};
+
+function save(){
+  state.meta.lastUpdated=new Date().toISOString();
+  localStorage.setItem(STORAGE_KEY,JSON.stringify({items:state.items,expenses:state.expenses,meta:state.meta}));
+}
+function load(){
+  const raw=localStorage.getItem(STORAGE_KEY);
+  if(!raw){seedInitialData();return}
+  try{
+    const parsed=JSON.parse(raw);
+    state.items=parsed.items||[];
+    state.expenses=parsed.expenses||[];
+    state.meta=parsed.meta||{version:1,createdAt:new Date().toISOString()};
+  }catch(e){console.error(e);seedInitialData()}
+}
+
+function seedInitialData(){
+  state.items=[
+    {id:uuid(),name:'12月-1月 売却済商品（集計レコード）',purchaseDate:'2025-12-15',purchaseCost:128700,status:'sold',saleDate:'2026-01-31',salePrice:196520,platformFee:19652,shippingFee:2160,longTermPurchaseDate:null,isAggregate:true,memo:'12月-1月期間の売却済商品を集計として登録した代表レコードです。個別明細を入力する場合は分割登録に切り替えてください。'},
+    {id:uuid(),name:'ビーンネックレス／925',purchaseDate:'2025-12-20',purchaseCost:8250,status:'long_term_purchased',saleDate:null,salePrice:null,platformFee:null,shippingFee:null,longTermPurchaseDate:'2026-01-31',isAggregate:false,memo:'長期在庫として的場さんが買取（2026年1月精算分）。'},
+    {id:uuid(),name:'オープンハート フープピアス',purchaseDate:'2025-12-22',purchaseCost:35200,status:'long_term_purchased',saleDate:null,salePrice:null,platformFee:null,shippingFee:null,longTermPurchaseDate:'2026-01-31',isAggregate:false,memo:'長期在庫として的場さんが買取（2026年1月精算分）。'}
+  ];
+  state.expenses=[];
+  state.meta.createdAt=new Date().toISOString();
+  save();
+}
+
+function isLongTermStock(item,asOf){asOf=asOf||new Date();if(item.status!=='in_stock')return false;return addMonthsToDate(item.purchaseDate,3)<=asOf}
+function daysSincePurchase(item,asOf){asOf=asOf||new Date();return Math.floor((asOf-new Date(item.purchaseDate))/(1000*60*60*24))}
+
+function calculateSettlement(ym){
+  const soldItems=state.items.filter(i=>i.status==='sold'&&i.saleDate&&i.saleDate.startsWith(ym));
+  const totalSales=soldItems.reduce((s,i)=>s+(i.salePrice||0),0);
+  const totalPurchaseCost=soldItems.reduce((s,i)=>s+(i.purchaseCost||0),0);
+  const totalPlatformFee=soldItems.reduce((s,i)=>s+(i.platformFee||0),0);
+  const totalShippingFee=soldItems.reduce((s,i)=>s+(i.shippingFee||0),0);
+  const monthlyExpenses=state.expenses.filter(e=>e.date&&e.date.startsWith(ym));
+  const commonExpensesOther=monthlyExpenses.filter(e=>e.bearer==='common').reduce((s,e)=>s+e.amount,0);
+  const matobaExpenses=monthlyExpenses.filter(e=>e.bearer==='matoba').reduce((s,e)=>s+e.amount,0);
+  const totalCommonExpenses=totalPlatformFee+totalShippingFee+commonExpensesOther;
+  const grossProfit=totalSales-totalPurchaseCost;
+  const netProfit=totalSales-totalPurchaseCost-totalCommonExpenses;
+  const ozakiShare=Math.round(netProfit*.5);
+  const matobaShare=netProfit-ozakiShare;
+  const longTermItems=state.items.filter(i=>i.status==='long_term_purchased'&&i.longTermPurchaseDate&&i.longTermPurchaseDate.startsWith(ym));
+  const longTermAmount=longTermItems.reduce((s,i)=>s+(i.purchaseCost||0),0);
+  const matobaFinal=matobaShare-matobaExpenses-longTermAmount;
+  const settlementAmount=totalPurchaseCost+longTermAmount+ozakiShare;
+  return{yearMonth:ym,soldItems,longTermItems,monthlyExpenses,totalSales,totalPurchaseCost,totalPlatformFee,totalShippingFee,commonExpensesOther,matobaExpenses,totalCommonExpenses,grossProfit,netProfit,ozakiShare,matobaShare,longTermAmount,matobaFinal,settlementAmount};
+}
+
+let activePage='dashboard';
+function navigate(page){
+  activePage=page;
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById(`page-${page}`).classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active',b.dataset.page===page));
+  const fab=document.getElementById('fab');
+  if(page==='items'){fab.classList.remove('hidden');fab.onclick=()=>openItemModal()}
+  else if(page==='expenses'){fab.classList.remove('hidden');fab.onclick=()=>openExpenseModal()}
+  else{fab.classList.add('hidden')}
+  window.scrollTo(0,0);
+  render();
+}
+
+function render(){
+  if(activePage==='dashboard')renderDashboard();
+  if(activePage==='items')renderItems();
+  if(activePage==='expenses')renderExpenses();
+  if(activePage==='settlement')renderSettlement();
+  if(activePage==='settings')renderSettings();
+}
+
+function renderDashboard(){
+  const now=new Date();
+  const ym=thisMonthStr();
+  const s=calculateSettlement(ym);
+  const inStock=state.items.filter(i=>i.status==='in_stock');
+  const longTermAlert=inStock.filter(i=>isLongTermStock(i,now));
+  const nearLongTerm=inStock.filter(i=>{if(isLongTermStock(i,now))return false;const d=daysSincePurchase(i,now);return d>=60&&d<90});
+
+  const html=`
+    <div class="card">
+      <div class="card-subtitle">今月の概況</div>
+      <div class="card-title">${fmtYearMonth(ym)}</div>
+      <div class="stat-grid">
+        <div class="stat-item"><div class="stat-label">売上</div><div class="stat-value">${formatYen(s.totalSales)}</div></div>
+        <div class="stat-item"><div class="stat-label">純利益</div><div class="stat-value ${s.netProfit>=0?'positive':'negative'}">${formatYen(s.netProfit)}</div></div>
+        <div class="stat-item"><div class="stat-label">売却件数</div><div class="stat-value">${s.soldItems.length}<span class="stat-suffix">件</span></div></div>
+        <div class="stat-item"><div class="stat-label">在庫件数</div><div class="stat-value">${inStock.length}<span class="stat-suffix">件</span></div></div>
+      </div>
+    </div>
+    ${longTermAlert.length>0?`
+      <div class="alert alert-warning mt-12">
+        <div>
+          <strong>長期在庫が${longTermAlert.length}件あります</strong>
+          <div class="fs-12 mt-4">仕入日から3ヶ月を経過しました。買取確定の検討をお願いします。</div>
+        </div>
+      </div>
+      ${longTermAlert.map(i=>`
+        <div class="item-card long-term">
+          <div class="item-name">${escapeHtml(i.name)}</div>
+          <div class="item-meta"><span>仕入日：<strong>${fmtDate(i.purchaseDate)}</strong></span><span>仕入値：<strong>${formatYen(i.purchaseCost)}</strong></span></div>
+          <div class="item-meta"><span class="text-warning">経過：<strong>${daysSincePurchase(i,now)}日</strong></span></div>
+          <div class="item-actions">
+            <button class="btn btn-gold btn-sm" onclick="confirmLongTermPurchase('${i.id}')">買取として確定</button>
+            <button class="btn btn-secondary btn-sm" onclick="openSellModal('${i.id}')">売却を記録</button>
+          </div>
+        </div>
+      `).join('')}
+    `:''}
+    ${nearLongTerm.length>0?`
+      <div class="alert alert-info mt-12">
+        <div>
+          <strong>3ヶ月到達が近い在庫が${nearLongTerm.length}件あります</strong>
+          <div class="fs-12 mt-4">早めの販売戦略をお願いします。</div>
+        </div>
+      </div>
+    `:''}
+    <div class="card mt-12">
+      <div class="card-title">今月の分配（暫定）</div>
+      <div class="settlement-row"><span class="settlement-label">尾崎さん（こはくさん）分配 50%</span><span class="settlement-value">${formatYen(s.ozakiShare)}</span></div>
+      <div class="settlement-row"><span class="settlement-label">的場さん 分配 50%</span><span class="settlement-value">${formatYen(s.matobaShare)}</span></div>
+      <div class="settlement-row total"><span class="settlement-label fw-bold">的場さん 最終受取額</span><span class="settlement-value large ${s.matobaFinal>=0?'text-positive':'text-negative'}">${formatYen(s.matobaFinal)}</span></div>
+      ${s.matobaFinal<0?'<div class="settlement-note">最終受取額がマイナスのため、的場さんから尾崎さんへ追加送金が発生します。</div>':''}
+      <button class="btn btn-secondary btn-block mt-12" onclick="navigate('settlement')">詳細な精算書を確認</button>
+    </div>
+    <div class="card mt-12">
+      <div class="card-title">クイック操作</div>
+      <div class="quick-grid">
+        <button class="btn btn-primary btn-sm" onclick="openItemModal()">商品を追加</button>
+        <button class="btn btn-secondary btn-sm" onclick="navigate('items')">在庫を確認</button>
+        <button class="btn btn-secondary btn-sm" onclick="openExpenseModal()">経費を追加</button>
+        <button class="btn btn-secondary btn-sm" onclick="navigate('settlement')">精算書を見る</button>
+      </div>
+    </div>
+  `;
+  document.getElementById('page-dashboard').innerHTML=html;
+}
+
+function renderItems(){
+  const now=new Date();
+  const f=state.itemFilter;
+  let items=[...state.items];
+  if(f==='in_stock')items=items.filter(i=>i.status==='in_stock');
+  else if(f==='long_term')items=items.filter(i=>i.status==='in_stock'&&isLongTermStock(i,now));
+  else if(f==='sold')items=items.filter(i=>i.status==='sold');
+  else if(f==='long_term_purchased')items=items.filter(i=>i.status==='long_term_purchased');
+  items.sort((a,b)=>(b.purchaseDate||'').localeCompare(a.purchaseDate||''));
+
+  const counts={
+    all:state.items.length,
+    in_stock:state.items.filter(i=>i.status==='in_stock').length,
+    long_term:state.items.filter(i=>i.status==='in_stock'&&isLongTermStock(i,now)).length,
+    sold:state.items.filter(i=>i.status==='sold').length,
+    long_term_purchased:state.items.filter(i=>i.status==='long_term_purchased').length
+  };
+
+  const html=`
+    <div class="filter-tabs">
+      <button class="filter-tab ${f==='all'?'active':''}" onclick="setItemFilter('all')">すべて（${counts.all}）</button>
+      <button class="filter-tab ${f==='in_stock'?'active':''}" onclick="setItemFilter('in_stock')">在庫中（${counts.in_stock}）</button>
+      <button class="filter-tab ${f==='long_term'?'active':''}" onclick="setItemFilter('long_term')">長期在庫（${counts.long_term}）</button>
+      <button class="filter-tab ${f==='sold'?'active':''}" onclick="setItemFilter('sold')">売却済（${counts.sold}）</button>
+      <button class="filter-tab ${f==='long_term_purchased'?'active':''}" onclick="setItemFilter('long_term_purchased')">買取済（${counts.long_term_purchased}）</button>
+    </div>
+    ${items.length===0?'<div class="empty">該当する商品はありません</div>':items.map(i=>renderItemCard(i,now)).join('')}
+  `;
+  document.getElementById('page-items').innerHTML=html;
+}
+
+function renderItemCard(i,now){
+  const longTerm=i.status==='in_stock'&&isLongTermStock(i,now);
+  const days=daysSincePurchase(i,now);
+  const statusLabel={
+    in_stock:longTerm?'<span class="item-status status-long-term">長期在庫</span>':'<span class="item-status status-in-stock">在庫中</span>',
+    sold:'<span class="item-status status-sold">売却済</span>',
+    long_term_purchased:'<span class="item-status status-long-term-purchased">買取済</span>'
+  }[i.status]||'';
+
+  let profit='';
+  if(i.status==='sold'&&i.salePrice!=null){
+    const p=(i.salePrice||0)-(i.purchaseCost||0)-(i.platformFee||0)-(i.shippingFee||0);
+    profit=`<div class="item-meta"><span>売却額：<strong>${formatYen(i.salePrice)}</strong></span><span>商品純利：<strong class="${p>=0?'text-positive':'text-negative'}">${formatYen(p)}</strong></span></div>`;
+  }
+
+  return`
+    <div class="item-card ${longTerm?'long-term':''} ${i.status==='sold'?'sold':''} ${i.isAggregate?'aggregate':''}">
+      <div class="item-name">${statusLabel}<span>${escapeHtml(i.name)}</span></div>
+      <div class="item-meta"><span>仕入：<strong>${fmtDate(i.purchaseDate)}</strong></span><span>仕入値：<strong>${formatYen(i.purchaseCost)}</strong></span></div>
+      ${i.status==='in_stock'?`<div class="item-meta"><span class="${longTerm?'text-warning':'text-muted'}">経過：<strong>${days}日</strong>${longTerm?'（3ヶ月超）':''}</span></div>`:''}
+      ${i.status==='sold'?`<div class="item-meta"><span>売却日：<strong>${fmtDate(i.saleDate)}</strong></span><span>手数料：<strong>${formatYen(i.platformFee)}</strong></span><span>送料：<strong>${formatYen(i.shippingFee)}</strong></span></div>`:''}
+      ${i.status==='long_term_purchased'?`<div class="item-meta"><span>買取確定日：<strong>${fmtDate(i.longTermPurchaseDate)}</strong></span></div>`:''}
+      ${profit}
+      ${i.memo?`<div class="fs-12 text-muted mt-4">${escapeHtml(i.memo)}</div>`:''}
+      <div class="item-actions">
+        ${i.status==='in_stock'?`<button class="btn btn-primary btn-sm" onclick="openSellModal('${i.id}')">売却を記録</button>`:''}
+        ${i.status==='in_stock'&&longTerm?`<button class="btn btn-gold btn-sm" onclick="confirmLongTermPurchase('${i.id}')">買取として確定</button>`:''}
+        ${i.status==='sold'?`<button class="btn btn-secondary btn-sm" onclick="revertSold('${i.id}')">売却を取消</button>`:''}
+        ${i.status==='long_term_purchased'?`<button class="btn btn-secondary btn-sm" onclick="revertLongTerm('${i.id}')">買取を取消</button>`:''}
+        <button class="btn btn-secondary btn-sm" onclick="openItemModal('${i.id}')">編集</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteItem('${i.id}')">削除</button>
+      </div>
+    </div>
+  `;
+}
+
+function setItemFilter(f){state.itemFilter=f;renderItems()}
+
+function openItemModal(id){
+  const item=id?state.items.find(i=>i.id===id):null;
+  const isEdit=!!item;
+  const data=item||{name:'',purchaseDate:todayStr(),purchaseCost:'',memo:'',status:'in_stock',isAggregate:false};
+  showModal(`
+    <div class="modal-header">
+      <div class="modal-title">${isEdit?'商品を編集':'商品を追加'}</div>
+      <button class="modal-close" onclick="closeModal()">×</button>
+    </div>
+    <form id="item-form" onsubmit="event.preventDefault();saveItem(${isEdit?`'${item.id}'`:'null'})">
+      <div class="form-group">
+        <label class="form-label">商品名</label>
+        <input class="form-control" name="name" required value="${escapeAttr(data.name)}" placeholder="例：ビーンネックレス／925">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">仕入日</label>
+          <input class="form-control" name="purchaseDate" type="date" required value="${data.purchaseDate||''}">
+        </div>
+        <div class="form-group">
+          <label class="form-label">仕入値（円）</label>
+          <input class="form-control" name="purchaseCost" type="number" inputmode="numeric" required min="0" value="${data.purchaseCost||''}">
+        </div>
+      </div>
+      ${isEdit&&item.status==='sold'?`
+        <div class="divider"></div>
+        <div class="card-subtitle mb-8">売却情報</div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">売却日</label><input class="form-control" name="saleDate" type="date" value="${item.saleDate||''}"></div>
+          <div class="form-group"><label class="form-label">売却額（円）</label><input class="form-control" name="salePrice" type="number" inputmode="numeric" min="0" value="${item.salePrice||''}"></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">販売手数料（円）</label><input class="form-control" name="platformFee" type="number" inputmode="numeric" min="0" value="${item.platformFee||0}"></div>
+          <div class="form-group"><label class="form-label">送料（円）</label><input class="form-control" name="shippingFee" type="number" inputmode="numeric" min="0" value="${item.shippingFee||0}"></div>
+        </div>
+      `:''}
+      ${isEdit&&item.status==='long_term_purchased'?`
+        <div class="form-group">
+          <label class="form-label">買取確定日</label>
+          <input class="form-control" name="longTermPurchaseDate" type="date" value="${item.longTermPurchaseDate||''}">
+        </div>
+      `:''}
+      <div class="form-group">
+        <label class="form-label">メモ（任意）</label>
+        <textarea class="form-control" name="memo" rows="2">${escapeHtml(data.memo||'')}</textarea>
+      </div>
+      <div class="form-group">
+        <label class="checkbox-label">
+          <input type="checkbox" name="isAggregate" ${data.isAggregate?'checked':''}>
+          複数商品の集計レコードとして登録
+        </label>
+        <div class="form-hint">スプレッドシート等で個別管理している場合の月次サマリ用途。</div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" onclick="closeModal()">キャンセル</button>
+        <button type="submit" class="btn btn-primary">${isEdit?'更新する':'追加する'}</button>
+      </div>
+    </form>
+  `);
+}
+
+function saveItem(id){
+  const form=document.getElementById('item-form');
+  const fd=new FormData(form);
+  const obj={name:fd.get('name').trim(),purchaseDate:fd.get('purchaseDate'),purchaseCost:parseInt(fd.get('purchaseCost'))||0,memo:(fd.get('memo')||'').trim(),isAggregate:fd.get('isAggregate')==='on'};
+  if(id){
+    const item=state.items.find(i=>i.id===id);
+    Object.assign(item,obj);
+    if(item.status==='sold'){
+      item.saleDate=fd.get('saleDate')||item.saleDate;
+      item.salePrice=parseInt(fd.get('salePrice'))||0;
+      item.platformFee=parseInt(fd.get('platformFee'))||0;
+      item.shippingFee=parseInt(fd.get('shippingFee'))||0;
+    }
+    if(item.status==='long_term_purchased'){
+      item.longTermPurchaseDate=fd.get('longTermPurchaseDate')||item.longTermPurchaseDate;
+    }
+  }else{
+    state.items.push({id:uuid(),...obj,status:'in_stock',saleDate:null,salePrice:null,platformFee:null,shippingFee:null,longTermPurchaseDate:null});
+  }
+  save();closeModal();toast(id?'商品を更新しました':'商品を追加しました');render();
+}
+
+function openSellModal(id){
+  const item=state.items.find(i=>i.id===id);
+  if(!item)return;
+  showModal(`
+    <div class="modal-header">
+      <div class="modal-title">売却を記録</div>
+      <button class="modal-close" onclick="closeModal()">×</button>
+    </div>
+    <div class="card-subtitle">商品</div>
+    <div class="fw-bold mb-8" style="font-family:var(--serif)">${escapeHtml(item.name)}</div>
+    <div class="fs-12 text-muted mb-12">仕入日：${fmtDate(item.purchaseDate)}　仕入値：${formatYen(item.purchaseCost)}</div>
+    <form id="sell-form" onsubmit="event.preventDefault();saveSell('${id}')">
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">売却日</label><input class="form-control" name="saleDate" type="date" required value="${todayStr()}"></div>
+        <div class="form-group"><label class="form-label">売却額（円）</label><input class="form-control" name="salePrice" type="number" inputmode="numeric" required min="0" placeholder="例：3500"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">販売手数料（円）</label><input class="form-control" name="platformFee" type="number" inputmode="numeric" min="0" value="0" placeholder="メルカリ等"></div>
+        <div class="form-group"><label class="form-label">送料（円）</label><input class="form-control" name="shippingFee" type="number" inputmode="numeric" min="0" value="0" placeholder="お客様発送分"></div>
+      </div>
+      <div class="form-hint">販売手数料・送料は共通経費として純利益計算に反映されます。</div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" onclick="closeModal()">キャンセル</button>
+        <button type="submit" class="btn btn-primary">売却を確定</button>
+      </div>
+    </form>
+  `);
+}
+function saveSell(id){
+  const item=state.items.find(i=>i.id===id);
+  if(!item)return;
+  const fd=new FormData(document.getElementById('sell-form'));
+  item.status='sold';
+  item.saleDate=fd.get('saleDate');
+  item.salePrice=parseInt(fd.get('salePrice'))||0;
+  item.platformFee=parseInt(fd.get('platformFee'))||0;
+  item.shippingFee=parseInt(fd.get('shippingFee'))||0;
+  save();closeModal();toast('売却を記録しました');render();
+}
+
+function confirmLongTermPurchase(id){
+  const item=state.items.find(i=>i.id===id);
+  if(!item)return;
+  showModal(`
+    <div class="modal-header">
+      <div class="modal-title">長期在庫の買取確定</div>
+      <button class="modal-close" onclick="closeModal()">×</button>
+    </div>
+    <div class="card-subtitle">商品</div>
+    <div class="fw-bold mb-8" style="font-family:var(--serif)">${escapeHtml(item.name)}</div>
+    <div class="alert alert-warning">
+      <div class="fs-12">この商品を的場さんが買取として確定します。<br>買取金額：<strong>${formatYen(item.purchaseCost)}</strong> が的場さんの負担となり、最終受取額から差し引かれます。</div>
+    </div>
+    <form id="lt-form" onsubmit="event.preventDefault();saveLongTermPurchase('${id}')">
+      <div class="form-group">
+        <label class="form-label">買取確定日</label>
+        <input class="form-control" name="longTermPurchaseDate" type="date" required value="${todayStr()}">
+        <div class="form-hint">通常は精算対象月の月末日にしてください。</div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" onclick="closeModal()">キャンセル</button>
+        <button type="submit" class="btn btn-gold">買取として確定</button>
+      </div>
+    </form>
+  `);
+}
+function saveLongTermPurchase(id){
+  const item=state.items.find(i=>i.id===id);
+  if(!item)return;
+  const fd=new FormData(document.getElementById('lt-form'));
+  item.status='long_term_purchased';
+  item.longTermPurchaseDate=fd.get('longTermPurchaseDate');
+  save();closeModal();toast('買取として確定しました');render();
+}
+
+function revertSold(id){
+  if(!confirm('この商品の売却記録を取り消し、在庫中に戻しますか？'))return;
+  const item=state.items.find(i=>i.id===id);
+  if(!item)return;
+  item.status='in_stock';item.saleDate=null;item.salePrice=null;item.platformFee=null;item.shippingFee=null;
+  save();toast('売却を取消しました');render();
+}
+function revertLongTerm(id){
+  if(!confirm('この商品の買取確定を取り消し、在庫中に戻しますか？'))return;
+  const item=state.items.find(i=>i.id===id);
+  if(!item)return;
+  item.status='in_stock';item.longTermPurchaseDate=null;
+  save();toast('買取を取消しました');render();
+}
+
+function deleteItem(id){
+  if(!confirm('この商品を削除しますか？この操作は元に戻せません。'))return;
+  state.items=state.items.filter(i=>i.id!==id);
+  save();toast('商品を削除しました');render();
+}
+
+function renderExpenses(){
+  const f=state.expenseFilter;
+  let expenses=[...state.expenses];
+  if(f==='common')expenses=expenses.filter(e=>e.bearer==='common');
+  else if(f==='matoba')expenses=expenses.filter(e=>e.bearer==='matoba');
+  expenses.sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  const counts={all:state.expenses.length,common:state.expenses.filter(e=>e.bearer==='common').length,matoba:state.expenses.filter(e=>e.bearer==='matoba').length};
+  const html=`
+    <div class="alert alert-info">
+      <div class="fs-12">
+        <strong>共通経費</strong>：ツール利用料・外注費 等（純利益から差引）<br>
+        <strong>的場さん負担</strong>：梱包材費・返品対応費 等（最終受取額から差引）<br>
+        ※ 販売手数料・送料は商品ごとに記録するため、ここでの入力は不要です。
+      </div>
+    </div>
+    <div class="filter-tabs">
+      <button class="filter-tab ${f==='all'?'active':''}" onclick="setExpenseFilter('all')">すべて（${counts.all}）</button>
+      <button class="filter-tab ${f==='common'?'active':''}" onclick="setExpenseFilter('common')">共通経費（${counts.common}）</button>
+      <button class="filter-tab ${f==='matoba'?'active':''}" onclick="setExpenseFilter('matoba')">的場さん負担（${counts.matoba}）</button>
+    </div>
+    ${expenses.length===0?'<div class="empty">経費の登録はまだありません</div>':expenses.map(renderExpenseCard).join('')}
+  `;
+  document.getElementById('page-expenses').innerHTML=html;
+}
+function renderExpenseCard(e){
+  const bearer=e.bearer==='common'?'<span class="item-status status-in-stock">共通経費</span>':'<span class="item-status status-long-term">的場負担</span>';
+  return`
+    <div class="item-card">
+      <div class="item-name">${bearer}<span>${escapeHtml(e.category||'')}</span></div>
+      <div class="item-meta"><span>日付：<strong>${fmtDate(e.date)}</strong></span><span>金額：<strong>${formatYen(e.amount)}</strong></span></div>
+      ${e.memo?`<div class="fs-12 text-muted mt-4">${escapeHtml(e.memo)}</div>`:''}
+      <div class="item-actions">
+        <button class="btn btn-secondary btn-sm" onclick="openExpenseModal('${e.id}')">編集</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteExpense('${e.id}')">削除</button>
+      </div>
+    </div>
+  `;
+}
+function setExpenseFilter(f){state.expenseFilter=f;renderExpenses()}
+function openExpenseModal(id){
+  const expense=id?state.expenses.find(e=>e.id===id):null;
+  const isEdit=!!expense;
+  const data=expense||{date:todayStr(),bearer:'common',category:'',amount:'',memo:''};
+  showModal(`
+    <div class="modal-header">
+      <div class="modal-title">${isEdit?'経費を編集':'経費を追加'}</div>
+      <button class="modal-close" onclick="closeModal()">×</button>
+    </div>
+    <form id="expense-form" onsubmit="event.preventDefault();saveExpense(${isEdit?`'${expense.id}'`:'null'})">
+      <div class="form-group">
+        <label class="form-label">負担区分</label>
+        <select class="form-control" name="bearer" required>
+          <option value="common" ${data.bearer==='common'?'selected':''}>共通経費（純利益から差引）</option>
+          <option value="matoba" ${data.bearer==='matoba'?'selected':''}>的場さん負担（最終受取額から差引）</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">費目</label>
+        <input class="form-control" name="category" required value="${escapeAttr(data.category)}" placeholder="例：ツール利用料、外注費、梱包材費" list="category-options">
+        <datalist id="category-options">
+          <option value="ツール利用料">
+          <option value="外注費">
+          <option value="梱包材費">
+          <option value="返品対応費">
+          <option value="ポストミニ資材代">
+          <option value="その他共通経費">
+        </datalist>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">日付</label><input class="form-control" name="date" type="date" required value="${data.date}"></div>
+        <div class="form-group"><label class="form-label">金額（円）</label><input class="form-control" name="amount" type="number" inputmode="numeric" required min="0" value="${data.amount||''}"></div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">メモ（任意）</label>
+        <textarea class="form-control" name="memo" rows="2">${escapeHtml(data.memo||'')}</textarea>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" onclick="closeModal()">キャンセル</button>
+        <button type="submit" class="btn btn-primary">${isEdit?'更新する':'追加する'}</button>
+      </div>
+    </form>
+  `);
+}
+function saveExpense(id){
+  const fd=new FormData(document.getElementById('expense-form'));
+  const obj={bearer:fd.get('bearer'),category:fd.get('category').trim(),date:fd.get('date'),amount:parseInt(fd.get('amount'))||0,memo:(fd.get('memo')||'').trim()};
+  if(id){Object.assign(state.expenses.find(e=>e.id===id),obj)}
+  else{state.expenses.push({id:uuid(),...obj})}
+  save();closeModal();toast(id?'経費を更新しました':'経費を追加しました');render();
+}
+function deleteExpense(id){
+  if(!confirm('この経費を削除しますか？'))return;
+  state.expenses=state.expenses.filter(e=>e.id!==id);
+  save();toast('経費を削除しました');render();
+}
+
+function renderSettlement(){
+  const ym=state.currentMonth;
+  const s=calculateSettlement(ym);
+  const html=`
+    <div class="month-picker">
+      <button class="month-nav" onclick="changeMonth(-1)">‹</button>
+      <div class="month-picker-center">
+        <div class="month-picker-label">${fmtYearMonth(ym)}</div>
+        <input type="month" class="month-picker-input" value="${ym}" onchange="state.currentMonth=this.value;renderSettlement()">
+      </div>
+      <button class="month-nav" onclick="changeMonth(1)">›</button>
+    </div>
+    <div class="settlement-doc">
+      <div class="print-only" style="font-size:11px;color:#888">アクセサリー事業 — 月次精算書</div>
+      <div class="settlement-header">
+        <div class="settlement-title">月 次 精 算 書</div>
+        <div class="settlement-meta">${fmtYearMonth(ym)} 精算分</div>
+        <div class="settlement-meta">尾崎さん（こはくさん）／ 的場さん</div>
+      </div>
+
+      <div class="settlement-section">
+        <div class="settlement-section-title">一　売上・原価</div>
+        <div class="settlement-row"><span class="settlement-label">総売上高（的場保持分）</span><span class="settlement-value">${formatYen(s.totalSales)}</span></div>
+        <div class="settlement-row"><span class="settlement-label">売却商品 仕入原価</span><span class="settlement-value">${formatYen(s.totalPurchaseCost)}</span></div>
+        <div class="settlement-row total"><span class="settlement-label fw-bold">売上総利益</span><span class="settlement-value large">${formatYen(s.grossProfit)}</span></div>
+      </div>
+
+      <div class="settlement-section">
+        <div class="settlement-section-title">二　共通経費</div>
+        <div class="settlement-row"><span class="settlement-label">　販売手数料</span><span class="settlement-value">${formatYen(s.totalPlatformFee)}</span></div>
+        <div class="settlement-row"><span class="settlement-label">　送料</span><span class="settlement-value">${formatYen(s.totalShippingFee)}</span></div>
+        <div class="settlement-row"><span class="settlement-label">　その他共通経費</span><span class="settlement-value">${formatYen(s.commonExpensesOther)}</span></div>
+        <div class="settlement-row total"><span class="settlement-label fw-bold">共通経費 合計</span><span class="settlement-value large">${formatYen(s.totalCommonExpenses)}</span></div>
+      </div>
+
+      <div class="settlement-section">
+        <div class="settlement-section-title">三　純利益と分配</div>
+        <div class="settlement-row"><span class="settlement-label fw-bold">事業純利益</span><span class="settlement-value large ${s.netProfit>=0?'text-positive':'text-negative'}">${formatYen(s.netProfit)}</span></div>
+        <div class="settlement-row"><span class="settlement-label">　尾崎さん／こはくさん 50%</span><span class="settlement-value">${formatYen(s.ozakiShare)}</span></div>
+        <div class="settlement-row"><span class="settlement-label">　的場さん 50%</span><span class="settlement-value">${formatYen(s.matobaShare)}</span></div>
+      </div>
+
+      <div class="settlement-section">
+        <div class="settlement-section-title">四　長期在庫 買取</div>
+        ${s.longTermItems.length===0?'<div class="fs-12 text-muted">対象なし</div>':s.longTermItems.map(i=>`
+          <div class="settlement-row"><span class="settlement-label">　${escapeHtml(i.name)}</span><span class="settlement-value">${formatYen(i.purchaseCost)}</span></div>
+        `).join('')}
+        ${s.longTermItems.length>0?`<div class="settlement-row total"><span class="settlement-label fw-bold">買取合計</span><span class="settlement-value large">${formatYen(s.longTermAmount)}</span></div>`:''}
+      </div>
+
+      <div class="settlement-section">
+        <div class="settlement-section-title">五　的場さん 最終受取額</div>
+        <div class="settlement-row"><span class="settlement-label">　純利益分配 50%</span><span class="settlement-value">${formatYen(s.matobaShare)}</span></div>
+        <div class="settlement-row"><span class="settlement-label">−　的場さん負担経費</span><span class="settlement-value">${formatYen(s.matobaExpenses)}</span></div>
+        <div class="settlement-row"><span class="settlement-label">−　長期在庫 買取負担</span><span class="settlement-value">${formatYen(s.longTermAmount)}</span></div>
+        <div class="settlement-row total"><span class="settlement-label fw-bold">的場さん 最終受取額</span><span class="settlement-value large ${s.matobaFinal>=0?'text-positive':'text-negative'}">${formatYen(s.matobaFinal)}</span></div>
+        ${s.matobaFinal<0?'<div class="settlement-note">マイナスとなるため、的場さんから尾崎さん（こはくさん）へ同額を追加送金してください。</div>':''}
+      </div>
+
+      <div class="settlement-section">
+        <div class="settlement-section-title">六　精算送金（的場さん → 尾崎さん）</div>
+        <div class="settlement-row"><span class="settlement-label">仕入原資 返還（売却分）</span><span class="settlement-value">${formatYen(s.totalPurchaseCost)}</span></div>
+        <div class="settlement-row"><span class="settlement-label">仕入原資 返還（長期在庫分）</span><span class="settlement-value">${formatYen(s.longTermAmount)}</span></div>
+        <div class="settlement-row"><span class="settlement-label">尾崎さん／こはくさん 分配利益</span><span class="settlement-value">${formatYen(s.ozakiShare)}</span></div>
+        <div class="settlement-row total"><span class="settlement-label fw-bold">送金合計</span><span class="settlement-value large">${formatYen(s.settlementAmount)}</span></div>
+        <div class="settlement-note">毎月末締め／翌月5日までに請求書発行／翌月10日までに支払</div>
+      </div>
+
+      <div class="settlement-section">
+        <div class="settlement-section-title">七　売却明細</div>
+        ${s.soldItems.length===0?'<div class="fs-12 text-muted">この月の売却はありません</div>':s.soldItems.map(i=>`
+          <div class="settlement-row" style="flex-direction:column;align-items:stretch;gap:4px;padding:10px 0">
+            <div class="fs-13 fw-bold" style="font-family:var(--serif)">${escapeHtml(i.name)}${i.isAggregate?'（集計）':''}</div>
+            <div class="fs-12 text-muted">仕入 ${fmtDateShort(i.purchaseDate)} → 売却 ${fmtDateShort(i.saleDate)}</div>
+            <div class="fs-12 text-muted">売上 ${formatYen(i.salePrice)}　原価 ${formatYen(i.purchaseCost)}　手数料 ${formatYen(i.platformFee)}　送料 ${formatYen(i.shippingFee)}</div>
+          </div>
+        `).join('')}
+      </div>
+
+      <div class="settlement-section">
+        <div class="settlement-section-title">八　月内 経費明細</div>
+        ${s.monthlyExpenses.length===0?'<div class="fs-12 text-muted">この月の経費登録はありません</div>':s.monthlyExpenses.map(e=>`
+          <div class="settlement-row"><span class="settlement-label">${e.bearer==='common'?'共通':'的場'}　${escapeHtml(e.category)}（${fmtDateShort(e.date)}）</span><span class="settlement-value">${formatYen(e.amount)}</span></div>
+        `).join('')}
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px">
+      <button class="btn btn-secondary" onclick="window.print()">印刷・PDF保存</button>
+      <button class="btn btn-secondary" onclick="copySettlementText()">文章として複写</button>
+    </div>
+  `;
+  document.getElementById('page-settlement').innerHTML=html;
+}
+function changeMonth(delta){state.currentMonth=shiftYearMonth(state.currentMonth,delta);renderSettlement()}
+
+function copySettlementText(){
+  const s=calculateSettlement(state.currentMonth);
+  const lines=[
+    `${fmtYearMonth(s.yearMonth)} 月次精算書`,
+    `（尾崎さん／こはくさん × 的場さん）`,
+    ``,
+    `■ 売上・原価`,
+    `　総売上高（的場保持分）：${formatYen(s.totalSales)}`,
+    `　売却商品 仕入原価：${formatYen(s.totalPurchaseCost)}`,
+    `　売上総利益：${formatYen(s.grossProfit)}`,
+    ``,
+    `■ 共通経費`,
+    `　販売手数料：${formatYen(s.totalPlatformFee)}`,
+    `　送料：${formatYen(s.totalShippingFee)}`,
+    `　その他共通経費：${formatYen(s.commonExpensesOther)}`,
+    `　共通経費 合計：${formatYen(s.totalCommonExpenses)}`,
+    ``,
+    `■ 純利益と分配`,
+    `　事業純利益：${formatYen(s.netProfit)}`,
+    `　尾崎さん／こはくさん 50%：${formatYen(s.ozakiShare)}`,
+    `　的場さん 50%：${formatYen(s.matobaShare)}`,
+    ``,
+    `■ 長期在庫 買取`,
+    ...s.longTermItems.map(i=>`　${i.name}:${formatYen(i.purchaseCost)}`),
+    `　買取合計：${formatYen(s.longTermAmount)}`,
+    ``,
+    `■ 的場さん 最終受取額`,
+    `　純利益分配：${formatYen(s.matobaShare)}`,
+    `　− 的場さん負担経費：${formatYen(s.matobaExpenses)}`,
+    `　− 長期在庫 買取負担：${formatYen(s.longTermAmount)}`,
+    `　最終受取額：${formatYen(s.matobaFinal)}`,
+    ``,
+    `■ 精算送金（的場さん → 尾崎さん）`,
+    `　仕入原資 返還（売却分）：${formatYen(s.totalPurchaseCost)}`,
+    `　仕入原資 返還（長期在庫分）：${formatYen(s.longTermAmount)}`,
+    `　尾崎さん／こはくさん 分配利益：${formatYen(s.ozakiShare)}`,
+    `　送金合計：${formatYen(s.settlementAmount)}`,
+  ];
+  const text=lines.join('\n');
+  navigator.clipboard.writeText(text).then(()=>toast('精算書を複写しました')).catch(()=>{
+    const ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();toast('精算書を複写しました');
+  });
+}
+
+function renderSettings(){
+  const totals={items:state.items.length,inStock:state.items.filter(i=>i.status==='in_stock').length,sold:state.items.filter(i=>i.status==='sold').length,longTerm:state.items.filter(i=>i.status==='long_term_purchased').length};
+  const html=`
+    <div class="card">
+      <div class="card-title">契約ルール（要約）</div>
+      <div class="fs-13 mb-8"><strong>純利益</strong>　＝ 月間総売上 − 月間総仕入値 − 共通経費</div>
+      <div class="fs-13 mb-8"><strong>分配</strong>　 尾崎さん（こはくさん）50% ／ 的場さん 50%</div>
+      <div class="fs-13 mb-8"><strong>長期在庫</strong>　仕入日から3ヶ月経過で長期在庫と判定。的場さんが仕入値で買取。</div>
+      <div class="fs-13 mb-8"><strong>共通経費</strong>　販売手数料・送料・ツール利用料・外注費</div>
+      <div class="fs-13 mb-8"><strong>的場さん負担</strong>　梱包材費・返品対応費</div>
+      <div class="fs-13"><strong>支払サイクル</strong>　月末締／翌月5日 請求書発行／翌月10日 支払</div>
+    </div>
+    <div class="card">
+      <div class="card-title">データ概要</div>
+      <div class="stat-grid">
+        <div class="stat-item"><div class="stat-label">商品 登録数</div><div class="stat-value">${totals.items}<span class="stat-suffix">件</span></div></div>
+        <div class="stat-item"><div class="stat-label">在庫中</div><div class="stat-value">${totals.inStock}<span class="stat-suffix">件</span></div></div>
+        <div class="stat-item"><div class="stat-label">売却済</div><div class="stat-value">${totals.sold}<span class="stat-suffix">件</span></div></div>
+        <div class="stat-item"><div class="stat-label">買取済</div><div class="stat-value">${totals.longTerm}<span class="stat-suffix">件</span></div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">バックアップ</div>
+      <div class="fs-12 text-muted mb-12">データはブラウザに自動保存されますが、念のため定期的に書き出してください。</div>
+      <button class="btn btn-primary btn-block mb-12" onclick="exportData()">データを書き出し（JSON）</button>
+      <input type="file" id="import-file" accept="application/json" style="display:none" onchange="importData(event)">
+      <button class="btn btn-secondary btn-block mb-12" onclick="document.getElementById('import-file').click()">データを読み込み（JSON）</button>
+      <button class="btn btn-secondary btn-block" onclick="exportCsv()">売却明細をCSV書き出し</button>
+    </div>
+    <div class="card">
+      <div class="card-title">初期化</div>
+      <div class="fs-12 text-muted mb-12">すべてのデータを削除します。事前に書き出しを推奨します。</div>
+      <button class="btn btn-secondary btn-block mb-12" onclick="reseedData()">初期データ（12月-1月分）を再投入</button>
+      <button class="btn btn-danger btn-block" onclick="resetAll()">すべてのデータを削除</button>
+    </div>
+    ${state.meta.lastUpdated?`<div class="fs-12 text-muted text-center mt-12">最終更新：${new Date(state.meta.lastUpdated).toLocaleString('ja-JP')}</div>`:''}
+  `;
+  document.getElementById('page-settings').innerHTML=html;
+}
+
+function exportData(){
+  const blob=new Blob([JSON.stringify({items:state.items,expenses:state.expenses,meta:state.meta},null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download=`accessory-biz-${todayStr()}.json`;a.click();
+  URL.revokeObjectURL(url);toast('書き出しました');
+}
+function importData(event){
+  const file=event.target.files[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    try{
+      const data=JSON.parse(e.target.result);
+      if(!data.items||!Array.isArray(data.items))throw new Error('形式が正しくありません');
+      if(!confirm(`商品${data.items.length}件、経費${(data.expenses||[]).length}件を読み込みます。現在のデータは上書きされます。よろしいですか？`))return;
+      state.items=data.items;state.expenses=data.expenses||[];state.meta=data.meta||state.meta;
+      save();toast('読み込みました');render();
+    }catch(err){alert('読み込みに失敗しました：'+err.message)}
+  };
+  reader.readAsText(file);event.target.value='';
+}
+function exportCsv(){
+  const sold=state.items.filter(i=>i.status==='sold');
+  const header=['商品名','仕入日','仕入値','売却日','売却額','販売手数料','送料','商品純利','備考'];
+  const rows=sold.map(i=>{
+    const profit=(i.salePrice||0)-(i.purchaseCost||0)-(i.platformFee||0)-(i.shippingFee||0);
+    return[i.name,i.purchaseDate,i.purchaseCost,i.saleDate,i.salePrice,i.platformFee||0,i.shippingFee||0,profit,(i.memo||'').replace(/[\r\n,]/g,' ')];
+  });
+  const csv=[header,...rows].map(r=>r.map(c=>`"${c==null?'':c}"`).join(',')).join('\n');
+  const blob=new Blob(['﻿'+csv],{type:'text/csv'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download=`accessory-sales-${todayStr()}.csv`;a.click();
+  URL.revokeObjectURL(url);toast('CSV書き出しました');
+}
+function reseedData(){
+  if(!confirm('現在のデータを破棄して、初期データ（12月-1月分）を再投入しますか？'))return;
+  localStorage.removeItem(STORAGE_KEY);
+  state.items=[];state.expenses=[];
+  seedInitialData();toast('初期データを再投入しました');render();
+}
+function resetAll(){
+  if(!confirm('本当にすべてのデータを削除しますか？この操作は取り消せません。'))return;
+  if(!confirm('最終確認：データは完全に消えます。書き出しは済んでいますか？'))return;
+  localStorage.removeItem(STORAGE_KEY);
+  state.items=[];state.expenses=[];state.meta={version:1,createdAt:new Date().toISOString()};
+  toast('データを削除しました');render();
+}
+
+function showModal(content){
+  document.getElementById('modal-root').innerHTML=`<div class="modal-backdrop" onclick="if(event.target===this)closeModal()"><div class="modal">${content}</div></div>`;
+}
+function closeModal(){document.getElementById('modal-root').innerHTML=''}
+function toast(msg){
+  const root=document.getElementById('toast-root');
+  root.innerHTML=`<div class="toast">${escapeHtml(msg)}</div>`;
+  setTimeout(()=>{root.innerHTML=''},2000);
+}
+
+document.querySelectorAll('.nav-btn').forEach(btn=>btn.addEventListener('click',()=>navigate(btn.dataset.page)));
+load();
+navigate('dashboard');
+</script>
+</body>
+</html>
